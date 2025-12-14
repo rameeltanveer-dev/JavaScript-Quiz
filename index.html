@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JavaScript Quiz</title>
+    <style>
+        /* CSS Styling for Quiz Layout and Red/Green Feedback */
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f4f9;
+            color: #333;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .quiz-container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 600px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #007bff;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #007bff;
+            padding-bottom: 10px;
+        }
+
+        #score-tracker {
+            text-align: right;
+            font-weight: bold;
+            margin-bottom: 20px;
+            padding: 10px;
+            background-color: #e9ecef;
+            border-radius: 5px;
+        }
+
+        .question-block {
+            margin-bottom: 25px;
+            padding: 15px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            background-color: #fff;
+        }
+
+        .question-block p {
+            font-weight: bold;
+            margin-top: 0;
+            font-size: 1.1em;
+        }
+
+        .options label {
+            display: block;
+            margin: 10px 0;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+
+        /* Correct Answer (Green) */
+        .correct {
+            background-color: #d4edda !important; 
+            border-color: #28a745 !important; 
+            font-weight: bold;
+        }
+
+        /* Wrong Answer (Red) */
+        .wrong {
+            background-color: #f8d7da !important; 
+            border-color: #dc3545 !important; 
+            font-weight: bold;
+        }
+
+        /* Disable interaction after selection */
+        .question-block.answered .options label {
+            pointer-events: none;
+        }
+        
+        /* Hide the radio buttons */
+        .question-block input[type="radio"] {
+            display: none;
+        }
+
+        .action-buttons {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 20px;
+        }
+        
+        #next-btn {
+            padding: 15px;
+            font-size: 1.2em;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            width: 100%;
+        }
+
+        #next-btn:hover {
+            background-color: #0056b3;
+        }
+        
+        #results-area {
+            text-align: center;
+            padding: 20px;
+            border: 2px dashed #007bff;
+            border-radius: 8px;
+            margin-top: 30px;
+            font-size: 1.4em;
+            font-weight: bold;
+            display: none; /* Hide until quiz is finished */
+        }
+    </style>
+</head>
+<body>
+
+    <div class="quiz-container">
+        <h1>JavaScript Quiz by Rameel Tanveer</h1>
+        <div id="score-tracker">
+            Question: <span id="current-q-num">1</span> / <span id="total-questions">40</span> | 
+            Score: <span id="current-score">0</span>
+        </div>
+
+        <div id="quiz-questions">
+            </div>
+        
+        <div id="results-area"></div>
+
+        <div class="action-buttons">
+            <button id="next-btn" onclick="nextQuestion()" disabled>Next Question</button>
+        </div>
+    </div>
+
+    <script>
+        // JavaScript Logic - 40 Questions Data (Same as previous response)
+        const quizData = [
+            // --- 1. Alerts, Variables, Prompt, Concatenation (Q1-Q5) ---
+            {
+                question: "1. What is the correct way to show a simple message box to the user?",
+                options: ["confirm('Hello');", "prompt('Hello');", "console.log('Hello');", "alert('Hello');"],
+                answer: "alert('Hello');"
+            },
+            {
+                question: "2. Which keyword is NOT used to declare a variable in modern JavaScript?",
+                options: ["let", "var", "const", "integer"],
+                answer: "integer"
+            },
+            {
+                question: "3. If `username = prompt('Enter name', 'Guest');` is executed and the user clicks OK without typing anything, what is the value of `username`?",
+                options: ["undefined", "null", "'' (empty string)", "'Guest'"],
+                answer: "'' (empty string)"
+            },
+            {
+                question: "4. What is the result of string concatenation: `'The answer is ' + 42`?",
+                options: ["42", "The answer is 42", "Error", "The answer is 84"],
+                answer: "The answer is 42"
+            },
+            {
+                question: "5. Which method is used to get input from the user with an optional default value?",
+                options: ["alert()", "confirm()", "prompt()", "write()"],
+                answer: "prompt()"
+            },
+
+            // --- 2. Math Expressions (Q6-Q10) ---
+            {
+                question: "6. What is the result of the expression: `20 % 6`?",
+                options: ["3", "2", "6", "0"],
+                answer: "2"
+            },
+            {
+                question: "7. What is the result of the expression: `5 * (2 + 3)`?",
+                options: ["13", "10", "25", "15"],
+                answer: "25"
+            },
+            {
+                question: "8. In JavaScript, which operator increases a variable's value by 1?",
+                options: ["+=", "++", "--", "add()"],
+                answer: "++"
+            },
+            {
+                question: "9. To find the square root of a number, which object/method is used?",
+                options: ["Math.square()", "Math.sqrt()", "Number.sqrt()", "Math.power()"],
+                answer: "Math.sqrt()"
+            },
+            {
+                question: "10. What does the `Math.round(4.7)` method return?",
+                options: ["4", "5", "4.0", "4.7"],
+                answer: "5"
+            },
+
+            // --- 3. Comparison Operators, If Statement (Q11-Q15) ---
+            {
+                question: "11. The expression `(10 > 5)` evaluates to what value?",
+                options: ["10", "5", "true", "false"],
+                answer: "true"
+            },
+            {
+                question: "12. Which operator means 'is not equal to' (value only)?",
+                options: ["!=", "!==", "==", "=>"],
+                answer: "!="
+            },
+            {
+                question: "13. Which comparison operator also checks the data type?",
+                options: ["==", "!=", "===", "=>"],
+                answer: "==="
+            },
+            {
+                question: "14. If a condition is true, which block of code is executed?",
+                options: ["The code in the `else` block.", "The code inside the curly braces `{}` immediately following the `if` statement.", "The code in the `else if` block.", "The code before the `if` statement."],
+                answer: "The code inside the curly braces `{}` immediately following the `if` statement."
+            },
+            {
+                question: "15. The expression `(5 <= 5)` evaluates to:",
+                options: ["false", "true", "1", "undefined"],
+                answer: "true"
+            },
+
+            // --- 4. If/Else, Else If, Nested If (Q16-Q20) ---
+            {
+                question: "16. In an `if/else` structure, if the `if` condition is true, how many blocks of code are executed?",
+                options: ["Zero", "One (the `if` block)", "Two (both `if` and `else`)", "Three"],
+                answer: "One (the `if` block)"
+            },
+            {
+                question: "17. Which statement is used to check a second condition only if the first condition is false?",
+                options: ["else", "if else", "else if", "switch"],
+                answer: "else if"
+            },
+            {
+                question: "18. What is a 'nested if' statement?",
+                options: ["An `if` statement that contains a loop.", "An `if` statement placed inside another `if` or `else` block.", "An `if` statement with more than one condition.", "An `if` statement without an `else`."],
+                answer: "An `if` statement placed inside another `if` or `else` block."
+            },
+            {
+                question: "19. In a series of `if...else if...else`, if an `else if` condition is true, will the statements in the final `else` block be executed?",
+                options: ["Yes, always.", "No, only one block is executed.", "Only if there are errors.", "Yes, but only if the final `else` is empty."],
+                answer: "No, only one block is executed."
+            },
+            {
+                question: "20. Which logical operator is used to check if AT LEAST one of two conditions is true?",
+                options: ["&& (AND)", "!! (NOT NOT)", "|| (OR)", "?? (Nullish Coalescing)"],
+                answer: "|| (OR)"
+            },
+
+            // --- 5. Arrays (Q21-Q25) ---
+            {
+                question: "21. How do you access the first element of an array named `fruits`?",
+                options: ["fruits(1)", "fruits[1]", "fruits.first", "fruits[0]"],
+                answer: "fruits[0]"
+            },
+            {
+                question: "22. If `colors = ['red', 'blue', 'green']`, what is the length of the array?",
+                options: ["2", "3", "4", "undefined"],
+                answer: "3"
+            },
+            {
+                question: "23. Which method adds a new element to the END of an array?",
+                options: ["pop()", "shift()", "push()", "unshift()"],
+                answer: "push()"
+            },
+            {
+                question: "24. How would you change the value of the second element in `arr = [10, 20, 30]` to 25?",
+                options: ["arr.set(20, 25);", "arr[2] = 25;", "arr[1] = 25;", "arr.replace(20, 25);"],
+                answer: "arr[1] = 25;"
+            },
+            {
+                question: "25. Which method removes the LAST element from an array?",
+                options: ["shift()", "pop()", "slice()", "splice()"],
+                answer: "pop()"
+            },
+
+            // --- 6. For Loops (Q26-Q30) ---
+            {
+                question: "26. A `for` loop contains three parts: initialization, condition, and what?",
+                options: ["code block", "increment/decrement", "array length", "function call"],
+                answer: "increment/decrement"
+            },
+            {
+                question: "27. In the loop `for (let i = 0; i < 5; i++)`, how many times will the code inside the loop run?",
+                options: ["4", "5", "6", "Infinite"],
+                answer: "5"
+            },
+            {
+                question: "28. Which keyword stops the execution of a loop entirely?",
+                options: ["continue", "exit", "stop", "break"],
+                answer: "break"
+            },
+            {
+                question: "29. If you need to skip the current iteration of a loop and move to the next, which keyword should you use?",
+                options: ["break", "continue", "skip", "return"],
+                answer: "continue"
+            },
+            {
+                question: "30. What will be the final value of `sum` after this loop: `let sum = 0; for (let i = 1; i <= 3; i++) { sum += i; }`?",
+                options: ["3", "4", "6", "9"],
+                answer: "6" 
+            },
+
+            // --- 7. Nested For Loops & Advanced Logic (Q31-Q40) ---
+            {
+                question: "31. If you use a `for` loop to iterate through an array, the condition usually involves which array property?",
+                options: ["array.index", "array.size", "array.length", "array.count"],
+                answer: "array.length"
+            },
+            {
+                question: "32. What is the purpose of a 'nested for loop'?",
+                options: ["To slow down the program.", "To iterate over a two-dimensional structure (like rows and columns).", "To execute a loop a fixed number of times.", "To replace the `while` loop."],
+                answer: "To iterate over a two-dimensional structure (like rows and columns)."
+            },
+            {
+                question: "33. How many times will `console.log('X')` run in this nested loop: `for (let i = 0; i < 2; i++) { for (let j = 0; j < 3; j++) { console.log('X'); } }`?",
+                options: ["3", "5", "6", "9"],
+                answer: "6" 
+            },
+            {
+                question: "34. Given `let num = 10; if (num > 5 && num < 15)` is the condition true or false?",
+                options: ["true", "false"],
+                answer: "true"
+            },
+            {
+                question: "35. If you are testing a set of conditions where `cond1` is true and `cond2` is false, what is the result of `cond1 || cond2`?",
+                options: ["false", "true", "Error", "undefined"],
+                answer: "true"
+            },
+            {
+                question: "36. In a nested `if/else` structure, what determines which inner `if` statement is executed?",
+                options: ["Only the first condition.", "The result of the outermost `if` condition.", "The combination of the current `else` or `else if` result and the inner `if` condition.", "The `switch` statement."],
+                answer: "The combination of the current `else` or `else if` result and the inner `if` condition."
+            },
+            {
+                question: "37. What is the correct structure for iterating through all elements of an array named `items`?",
+                options: ["for (let i = 1; i < items.length; i++)", "for (let i = 0; i <= items.length; i++)", "for (let i = 0; i < items.length; i++)", "for (let i = 1; i <= items.length; i++)"],
+                answer: "for (let i = 0; i < items.length; i++)"
+            },
+            {
+                question: "38. What will be logged: `let x = 7; if (x > 10) { if (x == 7) { console.log('A'); } } else { console.log('B'); }`?",
+                options: ["A", "B", "Nothing", "Error"],
+                answer: "B" 
+            },
+            {
+                question: "39. Given `let age = 15;` which condition will be met: `if (age < 18) { // 1 } else if (age < 25) { // 2 } else { // 3 }`?",
+                options: ["Condition 2", "Condition 3", "Condition 1", "None"],
+                answer: "Condition 1"
+            },
+            {
+                question: "40. If you have an array of arrays (a 2D array), which loop structure is typically required to process every single element?",
+                options: ["A single `for` loop.", "A `while` loop.", "A nested `for` loop.", "A `do...while` loop."],
+                answer: "A nested `for` loop."
+            }
+        ];
+
+        // --- Core Quiz Logic (Modified for One Question at a Time) ---
+        const quizQuestionsEl = document.getElementById('quiz-questions');
+        const currentScoreEl = document.getElementById('current-score');
+        const totalQuestionsEl = document.getElementById('total-questions');
+        const currentQNumEl = document.getElementById('current-q-num');
+        const nextBtn = document.getElementById('next-btn');
+        const resultsArea = document.getElementById('results-area');
+
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let questionAnswered = false;
+
+        // Display total questions
+        totalQuestionsEl.textContent = quizData.length;
+
+        // Render the current question
+        function loadQuestion() {
+            if (currentQuestionIndex >= quizData.length) {
+                showResults();
+                return;
+            }
+
+            const item = quizData[currentQuestionIndex];
+            const index = currentQuestionIndex;
+            
+            // Update question counter
+            currentQNumEl.textContent = index + 1;
+            
+            quizQuestionsEl.innerHTML = ''; // Clear previous question
+            nextBtn.disabled = true; // Disable Next button until answered
+            questionAnswered = false;
+
+            const qBlock = document.createElement('div');
+            qBlock.classList.add('question-block');
+            qBlock.id = `q-${index}`;
+
+            const qText = document.createElement('p');
+            qText.textContent = item.question;
+            qBlock.appendChild(qText);
+
+            const optionsDiv = document.createElement('div');
+            optionsDiv.classList.add('options');
+            
+            item.options.forEach(option => {
+                const radioId = `q${index}-opt${option.replace(/[^a-zA-Z0-9]/g, '').slice(0, 10)}`;
+                
+                const radioInput = document.createElement('input');
+                radioInput.type = 'radio';
+                radioInput.id = radioId;
+                radioInput.name = `question${index}`;
+                radioInput.value = option;
+                radioInput.addEventListener('change', () => checkAnswer(index, option)); 
+
+                const label = document.createElement('label');
+                label.htmlFor = radioId;
+                label.textContent = option;
+
+                optionsDiv.appendChild(radioInput);
+                optionsDiv.appendChild(label);
+            });
+
+            qBlock.appendChild(optionsDiv);
+            quizQuestionsEl.appendChild(qBlock);
+        }
+
+        // Function to check answer and provide instant Red/Green feedback
+        function checkAnswer(questionIndex, selectedOption) {
+            const questionBlock = document.getElementById(`q-${questionIndex}`);
+            
+            if (questionAnswered) {
+                return; // Already answered
+            }
+            
+            const correctOption = quizData[questionIndex].answer;
+            const allLabels = questionBlock.querySelectorAll('label');
+            
+            // Mark question as answered and disable further clicks
+            questionBlock.classList.add('answered');
+            questionAnswered = true;
+            nextBtn.disabled = false; // Enable Next button
+            
+            // Change button text for the last question
+            if (currentQuestionIndex === quizData.length - 1) {
+                nextBtn.textContent = 'Show Final Results';
+            }
+            
+            allLabels.forEach(label => {
+                // Apply green to correct answer
+                if (label.textContent === correctOption) {
+                    label.classList.add('correct'); 
+                } 
+                
+                // Apply red to wrong selected answer
+                if (label.textContent === selectedOption && selectedOption !== correctOption) {
+                    label.classList.add('wrong'); 
+                }
+            });
+
+            // Update score only if the answer is correct
+            if (selectedOption === correctOption) {
+                score++;
+                currentScoreEl.textContent = score;
+            }
+        }
+
+        // Function to move to the next question
+        function nextQuestion() {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < quizData.length) {
+                loadQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        // Function to display final results
+        function showResults() {
+            quizQuestionsEl.style.display = 'none';
+            nextBtn.style.display = 'none';
+            document.getElementById('score-tracker').style.display = 'none';
+
+            resultsArea.style.display = 'block';
+            resultsArea.innerHTML = `<h2>Quiz Finished!</h2><p>Your final score is <strong>${score}</strong> out of <strong>${quizData.length}</strong>.</p><p>Keep practicing!</p>`;
+        }
+
+        // Start the quiz
+        loadQuestion();
+    </script>
+</body>
+</html>
